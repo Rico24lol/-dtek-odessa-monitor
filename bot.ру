@@ -1,0 +1,35 @@
+import os
+import time
+import requests
+from telegram import Bot
+
+TOKEN = os.getenv("TELEGRAM_TOKEN")
+CHAT_ID = os.getenv("CHAT_ID")
+
+bot = Bot(token=TOKEN)
+
+URL = "https://www.dtek-oem.com.ua/ua/shutdowns"
+
+last_data = None
+
+while True:
+    try:
+        response = requests.get(URL, timeout=20)
+        response.raise_for_status()
+
+        data = response.text
+
+        if last_data is not None and data != last_data:
+            import asyncio
+            asyncio.run(bot.send_message(
+                chat_id=CHAT_ID,
+                text="⚡️ ВНИМАНИЕ! График ДТЭК изменился!\n\nПроверь очередь 2.1 Одесса."
+            ))
+
+        last_data = data
+        print("Проверка выполнена:", time.strftime("%H:%M:%S"))
+
+    except Exception as e:
+        print("Ошибка:", e)
+
+    time.sleep(120)
